@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Sta
 
 ## [Unreleased]
 
+## [1.1.0-draft.1]
+
+### Added
+
+- Procedure scene aggregate and CRUD for objects, targets and animations under `/procedures/{procedureID}/scene`.
+- Selected target deletion and object remapping under the same scene prefix.
+- Read-only `hasScene` on procedures and nullable `animationID` on procedure steps.
+
+### Changed
+
+- Entity duplication rejects a procedure whose step references an animation from another procedure.
+- Procedure deletion rejects assignments from surviving steps. Model3D unlink returns 409 for a complete link still used by the procedure scene.
+
 ## [1.0.0] - 2026-11-13
 
 First stable release of the Rayman 1.x HTTP API, promoting `1.0.0-draft.28` with the same operations, authentication requirements, request/response schemas and errors. The draft entries below document the changes included in this release.

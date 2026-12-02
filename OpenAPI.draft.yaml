@@ -9,7 +9,7 @@ info:
   license:
     name: All Rights Reserved
     url: https://choosealicense.com/no-permission/
-  version: 1.0.0
+  version: 1.1.0-draft.1
 servers:
   - url: https://rayman.pixels-hub.com/dev/api
     description: Development server
@@ -38,6 +38,7 @@ tags:
   - name: Signs > Icons
   - name: Procedures
   - name: Procedures > Steps
+  - name: Procedures > Scene
   - name: Models3D
 paths:
   /auth/login:
@@ -2327,7 +2328,7 @@ paths:
       tags:
         - Entities
       summary: Duplicates an entity subtree including composed records and linked assets.
-      description: Creates a copy of the entity and its descendants with new entity IDs and shared asset IDs. Requires write access to the source subtree and creation permission for every destination, including variant and status filters. Persisted legacy 3D associations in the source subtree return 409. Owned Model3D records are forked; complete non-root links keep their original model.
+      description: Creates a copy of the entity and its descendants with new entity IDs and shared asset IDs. Requires write access to the source subtree and creation permission for every destination, including variant and status filters. Persisted legacy 3D associations in the source subtree return 409. Owned Model3D records are forked; complete non-root links keep their original model. A selected procedure with a step assigned to another procedure's animation returns 422.
       parameters:
         - name: entityID
           in: path
@@ -2812,7 +2813,7 @@ paths:
       tags:
         - Entities
       summary: Duplicates multiple independent entity subtrees atomically.
-      description: Each `subtreeRootID` identifies a root whose complete subtree is duplicated. Every duplicated root remains under its current parent. The response includes the generated IDs for all copies and a source-to-copy mapping for each requested root. Requires write access to every source and creation permission for every destination, including children under newly copied parents. Persisted legacy 3D associations in the source subtree return 409. Owned Model3D records are forked; complete non-root links keep their original model.
+      description: Each `subtreeRootID` identifies a root whose complete subtree is duplicated. Every duplicated root remains under its current parent. The response includes the generated IDs for all copies and a source-to-copy mapping for each requested root. Requires write access to every source and creation permission for every destination, including children under newly copied parents. Persisted legacy 3D associations in the source subtree return 409. Owned Model3D records are forked; complete non-root links keep their original model. A selected procedure with a step assigned to another procedure's animation is rejected.
       requestBody:
         required: true
         content:
@@ -3366,6 +3367,7 @@ paths:
       tags:
         - Procedures
       summary: Deletes a procedure and its descendant steps.
+      description: Returns 422 if a step outside the deleted set is still assigned to an animation of this procedure.
       parameters:
         - name: procedureID
           in: path
@@ -3375,6 +3377,553 @@ paths:
       responses:
         '204':
           $ref: '#/components/responses/204'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '422':
+          $ref: '#/components/responses/422'
+        5XX:
+          $ref: '#/components/responses/5XX'
+  /procedures/{procedureID}/scene:
+    parameters:
+      - name: procedureID
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    get:
+      operationId: getProcedureScene
+      tags:
+        - Procedures > Scene
+      summary: Get the procedure scene
+      description: Returns all three collections. Empty collections are returned as arrays. A camera target can be present when hasScene is false. Requires read access to the procedure.
+      responses:
+        '200':
+          description: Operation completed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcedureScene'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        5XX:
+          $ref: '#/components/responses/5XX'
+  /procedures/{procedureID}/scene/objects:
+    parameters:
+      - name: procedureID
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    get:
+      operationId: listSceneObjects
+      tags:
+        - Procedures > Scene
+      summary: List scene objects
+      description: Returns a complete array, including an empty array when there are no resources. Requires read access to the procedure.
+      responses:
+        '200':
+          description: Operation completed successfully.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SceneObject'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        5XX:
+          $ref: '#/components/responses/5XX'
+    post:
+      operationId: createSceneObject
+      tags:
+        - Procedures > Scene
+      summary: Create a scene object
+      description: The server generates objectID when omitted. An occupied ID returns 409. Requires edit access to the procedure. A supplied model also requires read access.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SceneObjectCreate'
+      responses:
+        '200':
+          description: Operation completed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SceneObject'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '422':
+          $ref: '#/components/responses/422'
+        5XX:
+          $ref: '#/components/responses/5XX'
+  /procedures/{procedureID}/scene/objects/{objectID}:
+    parameters:
+      - name: procedureID
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+      - name: objectID
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    get:
+      operationId: getSceneObject
+      tags:
+        - Procedures > Scene
+      summary: Get a scene object
+      description: Returns the resource in the specified procedure. Requires read access to the procedure.
+      responses:
+        '200':
+          description: Operation completed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SceneObject'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        5XX:
+          $ref: '#/components/responses/5XX'
+    patch:
+      operationId: updateSceneObject
+      tags:
+        - Procedures > Scene
+      summary: Update a scene object
+      description: Omitted fields retain their values. Requires edit access to the procedure.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SceneObjectUpdate'
+      responses:
+        '200':
+          description: Operation completed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SceneObject'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '422':
+          $ref: '#/components/responses/422'
+        5XX:
+          $ref: '#/components/responses/5XX'
+    delete:
+      operationId: deleteSceneObject
+      tags:
+        - Procedures > Scene
+      summary: Delete a scene object
+      description: Deleting an object also removes its targets. An absent resource also returns 204. Requires edit access to the procedure.
+      responses:
+        '204':
+          description: Deletion completed, including when the requested resource was already absent.
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        5XX:
+          $ref: '#/components/responses/5XX'
+  /procedures/{procedureID}/scene/targets:
+    parameters:
+      - name: procedureID
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    get:
+      operationId: listSceneTargets
+      tags:
+        - Procedures > Scene
+      summary: List scene targets
+      description: Returns a complete array, including an empty array when there are no resources. Requires read access to the procedure.
+      responses:
+        '200':
+          description: Operation completed successfully.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SceneTarget'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        5XX:
+          $ref: '#/components/responses/5XX'
+    post:
+      operationId: createSceneTarget
+      tags:
+        - Procedures > Scene
+      summary: Create a scene target
+      description: The server generates targetID when omitted. An occupied ID returns 409. Requires edit access to the procedure.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SceneTargetCreate'
+      responses:
+        '200':
+          description: Operation completed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SceneTarget'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '422':
+          $ref: '#/components/responses/422'
+        5XX:
+          $ref: '#/components/responses/5XX'
+  /procedures/{procedureID}/scene/targets/{targetID}:
+    parameters:
+      - name: procedureID
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+      - name: targetID
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    get:
+      operationId: getSceneTarget
+      tags:
+        - Procedures > Scene
+      summary: Get a scene target
+      description: Returns the resource in the specified procedure. Requires read access to the procedure.
+      responses:
+        '200':
+          description: Operation completed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SceneTarget'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        5XX:
+          $ref: '#/components/responses/5XX'
+    patch:
+      operationId: updateSceneTarget
+      tags:
+        - Procedures > Scene
+      summary: Update a scene target
+      description: Omitted fields retain their values. Requires edit access to the procedure.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SceneTargetUpdate'
+      responses:
+        '200':
+          description: Operation completed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SceneTarget'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '422':
+          $ref: '#/components/responses/422'
+        5XX:
+          $ref: '#/components/responses/5XX'
+    delete:
+      operationId: deleteSceneTarget
+      tags:
+        - Procedures > Scene
+      summary: Delete a scene target
+      description: An absent resource also returns 204. Requires edit access to the procedure.
+      responses:
+        '204':
+          description: Deletion completed, including when the requested resource was already absent.
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        5XX:
+          $ref: '#/components/responses/5XX'
+  /procedures/{procedureID}/scene/targets/bulk/delete:
+    parameters:
+      - name: procedureID
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    post:
+      operationId: deleteSceneTargetSelection
+      tags:
+        - Procedures > Scene
+      summary: Delete selected scene targets
+      description: Repeated and absent IDs are ignored. Returns 204 even when all supplied IDs are absent. Requires edit access to the procedure.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SceneTargetDeleteSelection'
+      responses:
+        '204':
+          description: Deletion completed, including when the requested resource was already absent.
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '422':
+          $ref: '#/components/responses/422'
+        5XX:
+          $ref: '#/components/responses/5XX'
+  /procedures/{procedureID}/scene/animations:
+    parameters:
+      - name: procedureID
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    get:
+      operationId: listSceneAnimations
+      tags:
+        - Procedures > Scene
+      summary: List scene animations
+      description: Returns a complete array, including an empty array when there are no resources. Requires read access to the procedure.
+      responses:
+        '200':
+          description: Operation completed successfully.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SceneAnimation'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        5XX:
+          $ref: '#/components/responses/5XX'
+    post:
+      operationId: createSceneAnimation
+      tags:
+        - Procedures > Scene
+      summary: Create a scene animation
+      description: The server generates animationID when omitted. An occupied ID returns 409. Requires edit access to the procedure.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SceneAnimationCreate'
+      responses:
+        '200':
+          description: Operation completed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SceneAnimation'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '422':
+          $ref: '#/components/responses/422'
+        5XX:
+          $ref: '#/components/responses/5XX'
+  /procedures/{procedureID}/scene/animations/{animationID}:
+    parameters:
+      - name: procedureID
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+      - name: animationID
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    get:
+      operationId: getSceneAnimation
+      tags:
+        - Procedures > Scene
+      summary: Get a scene animation
+      description: Returns the resource in the specified procedure. Requires read access to the procedure.
+      responses:
+        '200':
+          description: Operation completed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SceneAnimation'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        5XX:
+          $ref: '#/components/responses/5XX'
+    patch:
+      operationId: updateSceneAnimation
+      tags:
+        - Procedures > Scene
+      summary: Update a scene animation
+      description: Omitted fields retain their values. Requires edit access to the procedure.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SceneAnimationUpdate'
+      responses:
+        '200':
+          description: Operation completed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SceneAnimation'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '422':
+          $ref: '#/components/responses/422'
+        5XX:
+          $ref: '#/components/responses/5XX'
+    delete:
+      operationId: deleteSceneAnimation
+      tags:
+        - Procedures > Scene
+      summary: Delete a scene animation
+      description: An assigned animation returns 409 until all steps have been explicitly unassigned. An absent resource also returns 204. Requires edit access to the procedure.
+      responses:
+        '204':
+          description: Deletion completed, including when the requested resource was already absent.
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        5XX:
+          $ref: '#/components/responses/5XX'
+  /procedures/{procedureID}/scene/objects/{objectID}/remap:
+    parameters:
+      - name: procedureID
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+      - name: objectID
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    post:
+      operationId: remapSceneObject
+      tags:
+        - Procedures > Scene
+      summary: Remap a scene object
+      description: Assigns the specified model and node bindings. Requires edit access to the procedure and read access to the destination model. The response includes all targets of the object.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SceneObjectRemap'
+      responses:
+        '200':
+          description: Operation completed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SceneObjectRemapResult'
+        '400':
+          $ref: '#/components/responses/400'
         '401':
           $ref: '#/components/responses/401'
         '403':
@@ -3896,6 +4445,7 @@ paths:
         - Models3D
       operationId: unlinkModel3d
       summary: Remove a node link, or both complete-link purposes when nodeID is omitted.
+      description: Returns 409 if the requested complete link is still in use by an object of the procedure scene.
       requestBody:
         required: true
         content:
@@ -5524,17 +6074,27 @@ components:
         - $ref: '#/components/schemas/EntitySummary'
         - type: object
           properties:
+            animationID:
+              oneOf:
+                - $ref: '#/components/schemas/UUID'
+                - type: 'null'
+              description: Animation UUID, or null when unassigned.
             order:
               type: integer
               minimum: 0
               description: Position used to sort steps. Values need not be consecutive. Deleting a step preserves the other order values.
           required:
             - order
+            - animationID
     ProcedureSummary:
       allOf:
         - $ref: '#/components/schemas/EntitySummary'
         - type: object
           properties:
+            hasScene:
+              type: boolean
+              readOnly: true
+              description: True when the procedure has at least one scene object or animation.
             stepCount:
               type: integer
               minimum: 0
@@ -5548,6 +6108,7 @@ components:
               items:
                 $ref: '#/components/schemas/ProcedureStepSummary'
           required:
+            - hasScene
             - stepCount
             - scene3dAssetID
     ProcedureStepSpecializedCore:
@@ -5559,10 +6120,18 @@ components:
           description: Position used to sort steps. Values need not be consecutive. Deleting a step preserves the other order values.
         animation:
           type: string
+        animationID:
+          oneOf:
+            - $ref: '#/components/schemas/UUID'
+            - type: 'null'
+          description: UUID of an existing animation, or null when unassigned.
     ProcedureStep:
       allOf:
         - $ref: '#/components/schemas/Entity'
         - $ref: '#/components/schemas/ProcedureStepSpecializedCore'
+        - type: object
+          required:
+            - animationID
     ProcedureSpecializedCore:
       type: object
       properties:
@@ -5574,7 +6143,13 @@ components:
       allOf:
         - $ref: '#/components/schemas/Entity'
         - type: object
+          required:
+            - hasScene
           properties:
+            hasScene:
+              type: boolean
+              readOnly: true
+              description: True when the procedure has at least one scene object or animation.
             stepCount:
               type: integer
               minimum: 0
@@ -5599,6 +6174,325 @@ components:
                 - $ref: '#/components/schemas/UUID'
                 - type: 'null'
               description: In PATCH requests, omitting this property keeps the current 3D scene unchanged. Sending `null` removes the scene.
+    SceneObject:
+      type: object
+      required:
+        - procedureID
+        - objectID
+        - type
+        - model3dID
+        - name
+      properties:
+        procedureID:
+          $ref: '#/components/schemas/UUID'
+        objectID:
+          $ref: '#/components/schemas/UUID'
+        type:
+          type: string
+          description: Extensible resource type.
+        model3dID:
+          oneOf:
+            - $ref: '#/components/schemas/UUID'
+            - type: 'null'
+        name:
+          type: string
+          minLength: 1
+          description: Trimmed and unique within this collection of the procedure, ignoring case.
+    SceneTarget:
+      type: object
+      required:
+        - procedureID
+        - targetID
+        - type
+        - objectID
+        - nodeID
+        - name
+        - initialState
+        - properties
+      properties:
+        procedureID:
+          $ref: '#/components/schemas/UUID'
+        targetID:
+          $ref: '#/components/schemas/UUID'
+        type:
+          type: string
+          description: Extensible resource type.
+        objectID:
+          oneOf:
+            - $ref: '#/components/schemas/UUID'
+            - type: 'null'
+        nodeID:
+          oneOf:
+            - $ref: '#/components/schemas/UUID'
+            - type: 'null'
+          description: For node targets, a node in the instance model. On PATCH, null clears the binding and omission retains it.
+        name:
+          type: string
+          description: Name of the bound node, or the last known name when unbound.
+        initialState:
+          type: object
+          externalDocs:
+            description: Animation authoring JSON Schema
+            url: https://github.com/PixelsHub/rayman-backend/blob/main/_docs/reference/schemas/animations/v1/initialState.schema.json
+          description: JSON object. When supplied on PATCH it replaces the entire current value.
+        properties:
+          type: object
+          externalDocs:
+            description: Animation authoring JSON Schema
+            url: https://github.com/PixelsHub/rayman-backend/blob/main/_docs/reference/schemas/animations/v1/properties.schema.json
+          description: JSON object. When supplied on PATCH it replaces the entire current value.
+    SceneAnimation:
+      type: object
+      required:
+        - procedureID
+        - animationID
+        - name
+        - content
+      properties:
+        procedureID:
+          $ref: '#/components/schemas/UUID'
+        animationID:
+          $ref: '#/components/schemas/UUID'
+        name:
+          type: string
+          minLength: 1
+          description: Trimmed and unique within this collection of the procedure, ignoring case.
+        content:
+          type: object
+          externalDocs:
+            description: Animation authoring JSON Schema
+            url: https://github.com/PixelsHub/rayman-backend/blob/main/_docs/reference/schemas/animations/v1/content.schema.json
+          description: JSON object. When supplied on PATCH it replaces the entire current value.
+    ProcedureScene:
+      type: object
+      required:
+        - procedureID
+        - objects
+        - targets
+        - animations
+      properties:
+        procedureID:
+          $ref: '#/components/schemas/UUID'
+        objects:
+          type: array
+          items:
+            $ref: '#/components/schemas/SceneObject'
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/SceneTarget'
+        animations:
+          type: array
+          items:
+            $ref: '#/components/schemas/SceneAnimation'
+    SceneObjectCreate:
+      type: object
+      required:
+        - type
+        - name
+      properties:
+        objectID:
+          $ref: '#/components/schemas/UUID'
+        type:
+          type: string
+          description: Extensible resource type.
+        model3dID:
+          oneOf:
+            - $ref: '#/components/schemas/UUID'
+            - type: 'null'
+        name:
+          type: string
+          minLength: 1
+          description: Trimmed and unique within this collection of the procedure, ignoring case.
+      allOf:
+        - if:
+            properties:
+              type:
+                const: model3d
+            required:
+              - type
+          then:
+            required:
+              - model3dID
+            properties:
+              model3dID:
+                $ref: '#/components/schemas/UUID'
+    SceneObjectUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: Trimmed and unique within this collection of the procedure, ignoring case.
+      additionalProperties: false
+    SceneTargetCreate:
+      type: object
+      required:
+        - type
+      properties:
+        targetID:
+          $ref: '#/components/schemas/UUID'
+        type:
+          type: string
+          description: Extensible resource type.
+        objectID:
+          oneOf:
+            - $ref: '#/components/schemas/UUID'
+            - type: 'null'
+        nodeID:
+          oneOf:
+            - $ref: '#/components/schemas/UUID'
+            - type: 'null'
+          description: For node targets, a node in the instance model. On PATCH, null clears the binding and omission retains it.
+        name:
+          type: string
+          default: ''
+          description: Name to preserve when creating a target without a node.
+        initialState:
+          type: object
+          externalDocs:
+            description: Animation authoring JSON Schema
+            url: https://github.com/PixelsHub/rayman-backend/blob/main/_docs/reference/schemas/animations/v1/initialState.schema.json
+          description: JSON object. When supplied on PATCH it replaces the entire current value.
+          default: {}
+        properties:
+          type: object
+          externalDocs:
+            description: Animation authoring JSON Schema
+            url: https://github.com/PixelsHub/rayman-backend/blob/main/_docs/reference/schemas/animations/v1/properties.schema.json
+          description: JSON object. When supplied on PATCH it replaces the entire current value.
+          default: {}
+      allOf:
+        - if:
+            properties:
+              type:
+                enum:
+                  - object
+                  - node
+            required:
+              - type
+          then:
+            required:
+              - objectID
+            properties:
+              objectID:
+                $ref: '#/components/schemas/UUID'
+        - if:
+            properties:
+              type:
+                const: object
+            required:
+              - type
+          then:
+            properties:
+              nodeID:
+                type: 'null'
+        - if:
+            properties:
+              type:
+                const: camera_target
+            required:
+              - type
+          then:
+            properties:
+              objectID:
+                type: 'null'
+              nodeID:
+                type: 'null'
+    SceneTargetUpdate:
+      type: object
+      properties:
+        nodeID:
+          oneOf:
+            - $ref: '#/components/schemas/UUID'
+            - type: 'null'
+          description: For node targets, a node in the instance model. On PATCH, null clears the binding and omission retains it.
+        initialState:
+          type: object
+          externalDocs:
+            description: Animation authoring JSON Schema
+            url: https://github.com/PixelsHub/rayman-backend/blob/main/_docs/reference/schemas/animations/v1/initialState.schema.json
+          description: JSON object. When supplied on PATCH it replaces the entire current value.
+        properties:
+          type: object
+          externalDocs:
+            description: Animation authoring JSON Schema
+            url: https://github.com/PixelsHub/rayman-backend/blob/main/_docs/reference/schemas/animations/v1/properties.schema.json
+          description: JSON object. When supplied on PATCH it replaces the entire current value.
+      additionalProperties: false
+    SceneTargetDeleteSelection:
+      type: array
+      minItems: 1
+      items:
+        $ref: '#/components/schemas/UUID'
+      description: Local target IDs. Repeated and absent IDs are ignored.
+    SceneAnimationCreate:
+      type: object
+      required:
+        - name
+      properties:
+        animationID:
+          $ref: '#/components/schemas/UUID'
+        name:
+          type: string
+          minLength: 1
+          description: Trimmed and unique within this collection of the procedure, ignoring case.
+        content:
+          type: object
+          externalDocs:
+            description: Animation authoring JSON Schema
+            url: https://github.com/PixelsHub/rayman-backend/blob/main/_docs/reference/schemas/animations/v1/content.schema.json
+          description: JSON object. When supplied on PATCH it replaces the entire current value.
+          default: {}
+    SceneAnimationUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: Trimmed and unique within this collection of the procedure, ignoring case.
+        content:
+          type: object
+          externalDocs:
+            description: Animation authoring JSON Schema
+            url: https://github.com/PixelsHub/rayman-backend/blob/main/_docs/reference/schemas/animations/v1/content.schema.json
+          description: Replaces the entire current content when supplied.
+      additionalProperties: false
+    SceneObjectRemap:
+      type: object
+      required:
+        - model3dID
+        - targetBindings
+      properties:
+        model3dID:
+          $ref: '#/components/schemas/UUID'
+        targetBindings:
+          type: array
+          description: One binding per current node target. Use an empty array when there are none. A null nodeID clears the binding.
+          items:
+            type: object
+            required:
+              - targetID
+              - nodeID
+            properties:
+              targetID:
+                $ref: '#/components/schemas/UUID'
+              nodeID:
+                oneOf:
+                  - $ref: '#/components/schemas/UUID'
+                  - type: 'null'
+    SceneObjectRemapResult:
+      type: object
+      required:
+        - object
+        - targets
+      properties:
+        object:
+          $ref: '#/components/schemas/SceneObject'
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/SceneTarget'
     ProcedureStepCreate:
       allOf:
         - $ref: '#/components/schemas/EntityCore'
@@ -5623,6 +6517,11 @@ components:
               minimum: 0
             animation:
               type: string
+            animationID:
+              oneOf:
+                - $ref: '#/components/schemas/UUID'
+                - type: 'null'
+              description: UUID of an existing animation. Omit to keep the assignment, or send null to clear it.
     Model3dHeader:
       type: object
       properties:
