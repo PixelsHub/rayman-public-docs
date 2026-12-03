@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Sta
 
 ## [Unreleased]
 
+## [1.1.0-draft.2]
+
+### Added
+
+- Optional `initialState.cameraView` for `camera_target` scene targets in create and update requests and scene target responses. Omitting `cameraView` from the saved initial state selects automatic framing.
+
 ## [1.1.0-draft.1]
 
 ### Added

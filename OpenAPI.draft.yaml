@@ -9,7 +9,7 @@ info:
   license:
     name: All Rights Reserved
     url: https://choosealicense.com/no-permission/
-  version: 1.1.0-draft.1
+  version: 1.1.0-draft.2
 servers:
   - url: https://rayman.pixels-hub.com/dev/api
     description: Development server
@@ -6234,7 +6234,7 @@ components:
           externalDocs:
             description: Animation authoring JSON Schema
             url: https://github.com/PixelsHub/rayman-backend/blob/main/_docs/reference/schemas/animations/v1/initialState.schema.json
-          description: JSON object. When supplied on PATCH it replaces the entire current value.
+          description: Saved initial state for the procedure. Only camera_target supports the optional cameraView object. Its absence means automatic framing.
         properties:
           type: object
           externalDocs:
@@ -6353,7 +6353,7 @@ components:
           externalDocs:
             description: Animation authoring JSON Schema
             url: https://github.com/PixelsHub/rayman-backend/blob/main/_docs/reference/schemas/animations/v1/initialState.schema.json
-          description: JSON object. When supplied on PATCH it replaces the entire current value.
+          description: Initial state for the procedure. For camera_target, send objectID and nodeID as null and include cameraView to set the initial framing. Omit cameraView for automatic framing.
           default: {}
         properties:
           type: object
@@ -6412,7 +6412,7 @@ components:
           externalDocs:
             description: Animation authoring JSON Schema
             url: https://github.com/PixelsHub/rayman-backend/blob/main/_docs/reference/schemas/animations/v1/initialState.schema.json
-          description: JSON object. When supplied on PATCH it replaces the entire current value.
+          description: Replaces the entire saved initial state when supplied. Include all channels to preserve. Only camera_target supports cameraView. To restore automatic framing, send the initial state with the other saved channels and omit cameraView.
         properties:
           type: object
           externalDocs:
